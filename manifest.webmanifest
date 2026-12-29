@@ -1,0 +1,1 @@
+{"name": "Gök Şehri Uçuş", "short_name": "Gök Şehri", "start_url": "./", "scope": "./", "display": "fullscreen", "background_color": "#12305c", "theme_color": "#12305c", "lang": "tr", "icons": [{"src": "ikon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"}, {"src": "ikon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}]}
