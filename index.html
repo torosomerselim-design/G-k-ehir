@@ -297,15 +297,38 @@ const YOLCU={
 'Airbus A380':{boy:46,r:3.2,kanat:26,motor:[8.5,15.5],kuyruk:0xc8102e,cift:1,hiz:80,tur:135},
 'Boeing 787':{boy:38,r:2.1,kanat:22,motor:[8],kuyruk:0x0f766e,hiz:90,tur:150},
 'Airbus A350':{boy:40,r:2.2,kanat:23,motor:[8.5],kuyruk:0x6d28d9,maske:1,hiz:90,tur:150}};
+// kesit: [z, yarım en, yarım boy, merkez y]
+function govdeYuzey(k,m,p,keskin=1){const N=36,P=[],I=[];
+for(const[z,w,h,y=0]of k)for(let i=0;i<=N;i++){const a=i/N*Math.PI*2,c=Math.cos(a),q=Math.sin(a);
+P.push(Math.sign(c)*Math.pow(Math.abs(c),keskin)*w,y+Math.sign(q)*Math.pow(Math.abs(q),q<0?.6:1.1)*h,z)}
+for(let j=0;j<k.length-1;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+N+1;I.push(a,a+1,b,a+1,b+1,b)}
+const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();const o=ag(g,m,0,0,0,p);o.castShadow=true;return o}
 function savasYap(a){const t=SAVAS[a],g=new T.Group(),boya=mat(t.r,{metalness:.55,roughness:.4}),koyu=mat(new T.Color(t.r).multiplyScalar(.72),{metalness:.5,roughness:.5});
-const gn=t.g;levha(ayna([.6,6.6,gn*1.3,3.2,gn*1.65,-3.5,gn,-6]),.55,boya,g).position.y=-.3;
-levha(ayna(t.w),.14,boya,g);if(t.h)levha(ayna(t.h),.12,koyu,g);if(t.kanard)levha(ayna([.7,4.8,3.2,2.8,3.2,2.2,.9,2.6]),.12,koyu,g).position.y=.3;
-for(const[x,e]of t.v)for(const s of x?[-1,1]:[1])dikey(s*x,.2,4.3,s*e,x?[1.4,0,-1.6,0,-2,2.8,-.7,2.8]:[1.8,0,-2,0,-2.4,3.8,-1.2,3.8],koyu,g);
-for(const s of[-1,1])ag(kutuG(.7,.7,2.8),koyu,s*gn*1.15,-.15,-1.6,g);
-const sirt=ag(top3(1,24,16),boya,0,.22,.4,g);sirt.scale.set(gn,.65,5.4);sirt.castShadow=true;
-const burun=ag(new T.ConeGeometry(.62,3.4,16),boya,0,.05,-7.2,g);burun.rotation.x=-Math.PI/2;burun.scale.z=.65;
-const kok=ag(top3(1,24,16),mat(0xc9a44a,{metalness:.9,roughness:.08}),0,.72,-3.6,g);kok.scale.set(.6,.58,1.8);
-g.alevler=[];for(const x of t.m){const s=t.m.length>1?.72:1;const n=ag(new T.CylinderGeometry(.75*s,.9*s,1.5,18,1,true),mat(0x2b2b2e,{side:T.DoubleSide,metalness:.8,roughness:.35}),x,.05,6.2,g);n.rotation.x=Math.PI/2;g.alevler.push(alev(g,x,.05,8.6,s))}
+const gn=t.g,cift=t.m.length>1,acik=mat(new T.Color(t.r).multiplyScalar(1.18),{metalness:.6,roughness:.34}),siyah=mat(0x101114,{metalness:.4,roughness:.5});
+govdeYuzey([[-9.2,.02,.02,.05],[-8,.34,.27,.05],[-6.4,.68,.52,.1],[-4.6,.92,.7,.12],[-2.4,gn*1.28,.74,.05],[0,gn*1.45,.72],[2.6,gn*1.4,.66],[4.6,gn*(cift?1.3:.95),.56,.05],[6,gn*(cift?1.15:.75),.42,.05],[6.4,.1,.1,.05]],boya,g,.72);
+// kanatlar, hücum kenarı uzantısı, kuyruklar
+levha(ayna([.5,6.2,gn*1.7,1.4,gn*1.2,0]),.1,acik,g);
+levha(ayna(t.w),.14,boya,g);if(t.h)levha(ayna(t.h),.12,koyu,g);if(t.kanard)levha(ayna([.7,4.8,3.2,2.8,3.2,2.2,.9,2.6]),.12,acik,g).position.y=.3;
+for(const[x,e]of t.v)for(const s of x?[-1,1]:[1]){dikey(s*x,.3,4.3,s*e,x?[1.4,0,-1.6,0,-2,2.8,-.7,2.8]:[1.8,0,-2,0,-2.4,3.8,-1.2,3.8],koyu,g);
+dikey(s*x*1.02+(x?0:.02),.3,4.35,s*e,x?[-1.62,2.2,-1.85,2.2,-2,2.8,-1.7,2.8]:[-1.9,3,-2.15,3,-2.4,3.8,-2.05,3.8],mat(0xc8102e),g)}
+// hava girişleri
+for(const s of[-1,1]){govdeYuzey([[-2.9,.5,.48,-.2],[-1,.6,.52,-.2],[2,.4,.4,-.15]],boya,g,.4).position.x=s*gn*1.05;
+const ag_=ag(new T.CircleGeometry(.46,4),siyah,s*gn*1.05,-.2,-2.92,g);ag_.rotation.set(0,Math.PI,Math.PI/4)}
+// kokpit: pilot, altın cam, çerçeve
+ag(top3(.3,14,10),mat(0xf2f4f7),0,.95,-3.5,g);ag(kutuG(.5,.45,.4),siyah,0,.66,-3.4,g);
+const kok=ag(top3(1,32,20),mat(0xd9a93c,{metalness:.95,roughness:.06,transparent:true,opacity:.62}),0,.68,-3.7,g);kok.scale.set(.6,.66,2);
+const cer=ag(new T.TorusGeometry(.62,.05,8,24,Math.PI),koyu,0,.68,-3.1,g);cer.scale.y=1.05;
+// burun sensörü ve pitot
+ag(sil(.02,.05,1.2,6),jant,0,.05,-9.7,g).rotation.x=Math.PI/2;
+// kanat altı füzeler ve uç ışıkları
+const uc=Math.abs(t.w[4]),uz=-t.w[5];
+for(const s of[-1,1]){for(const k of[.55,.82]){const x=s*uc*k,z=uz*k+.3;ag(sil(.14,.14,2.6,10),mat(0xe9ecef),x,-.38,z,g).rotation.x=Math.PI/2;
+ag(new T.ConeGeometry(.14,.55,10),siyah,x,-.38,z-1.55,g).rotation.x=-Math.PI/2;ag(kutuG(.7,.05,.35),koyu,x,-.38,z+1.1,g);ag(kutuG(.05,.7,.35),koyu,x,-.38,z+1.1,g);ag(kutuG(.1,.3,1.2),koyu,x,-.17,z,g)}
+ag(top3(.14,8,6),isikli(s<0?0xff2222:0x22ff55,3),s*uc,.1,uz+.3,g)}
+// motor ağızları ve art yakıcı
+g.alevler=[];for(const x of t.m){const s=cift?.74:1;const n=ag(new T.CylinderGeometry(.68*s,.9*s,1.6,16,1,true),mat(0x3a332e,{side:T.DoubleSide,metalness:.85,roughness:.3}),x,.05,6.5,g);n.rotation.x=Math.PI/2;
+ag(new T.CircleGeometry(.66*s,16),new T.MeshBasicMaterial({color:0xff7a30}),x,.05,6.1,g);
+g.alevler.push(alev(g,x,.05,9.2,s));const ic=alev(g,x,.05,8.4,s*.55);ic.userData.ic=true;g.alevler.push(ic)}
 g.takim=tekerlekler(g,[[0,-4.6],[-1.8,1.6],[1.8,1.6]],2,1);
 return Object.assign(g,{ayak:2.55,kam:26,yaricap:7,yolcu:false,hiz:t.hiz,tur:t.tur,ad:a})}
 function yolcuYap(a){const t=YOLCU[a],g=new T.Group(),b=mat(0xf6f7f9,{metalness:.25,roughness:.3}),gri=mat(0xb9c0c9,{metalness:.5,roughness:.35}),ky=mat(t.kuyruk,{roughness:.4}),r=t.r,L=t.boy;
@@ -445,12 +468,12 @@ const t=p.clone().sub(jet.position),a=t.angleTo(ileri);if(a<ek&&t.length()<1400)
 kilit=en;
 for(const m of dMermiler){m.t-=dt;for(let i=0;i<3&&m.t>0;i++){m.o.position.addScaledVector(m.v,dt/3);if(m.o.position.distanceTo(jet.position)<jet.yaricap){m.t=0;hasar(7);if(!oyun)return}}}
 for(const f of fuzeler){f.t-=dt;if(f.h&&f.h.can>0){const w=f.h.o.position.clone().sub(f.o.position).normalize();f.v.lerp(w,Math.min(1,dt*5)).normalize()}
-f.o.position.addScaledVector(f.v,420*dt);f.o.lookAt(gecici.copy(f.o.position).add(f.v));if(Math.random()<.7)patla(f.o.position,1,0xd0d4da,6);
+f.o.position.addScaledVector(f.v,f.hz*dt);f.o.lookAt(gecici.copy(f.o.position).add(f.v));if(Math.random()<.7)patla(f.o.position,1,0xd0d4da,6);
 for(const d of dusmanlar)if(f.t>0&&d.can>0&&f.o.position.distanceTo(d.o.position)<18){dusur(d,3);f.t=0}if(f.t<=0)S.remove(f.o)}
 dMermiler=dMermiler.filter(m=>{if(m.t<=0)S.remove(m.o);return m.t>0});fuzeler=fuzeler.filter(f=>f.t>0)}
 const k=$('kilit');k.hidden=!(aktif&&kilit);if(!k.hidden){const n=kilit.o.position.clone().project(K);k.hidden=n.z>1;k.style.left=(n.x+1)/2*innerWidth+'px';k.style.top=(1-n.y)/2*innerHeight+'px';k.textContent=Math.round(kilit.o.position.distanceTo(jet.position)*3)+' m'}
 $('fuze').hidden=!aktif;$('fuze').textContent=fuzeSogu>0?Math.ceil(fuzeSogu)+'…':'FÜZE'}
-function fuzeAt(){if(!oyun||!gorevli||!savasAcik||jet.yolcu||mod!=='ucus'||fuzeSogu>0)return;fuzeSogu=2.5;const o=ag(fuzeG,fuzeM);o.position.copy(jet.position);o.position.y-=2;fuzeler.push({o,v:ileri.clone(),h:kilit,t:4});bip(180,.5,'sawtooth',.1)}
+function fuzeAt(){if(!oyun||!gorevli||!savasAcik||jet.yolcu||mod!=='ucus'||fuzeSogu>0)return;fuzeSogu=2.5;const o=ag(fuzeG,fuzeM);o.position.copy(jet.position);o.position.y-=2;fuzeler.push({o,v:ileri.clone(),h:kilit,t:4,hz:420+hiz});bip(180,.5,'sawtooth',.1)}
 // ===== GARAJ =====
 function garajKapat(){$('garaj').hidden=true}
 function aracSec(no){garajKapat();if(!oyun){basla(false,no);return}
@@ -460,6 +483,18 @@ const g=araba(no);g.position.set(x,zeminY(x,z),z);g.rotation.y=y;arac={g,v:0};ar
 SURUM.forEach((s_,v)=>{const b=document.createElement('button');b.textContent=s_;b.onclick=()=>garajDoldur(v);$('surumler').append(b)});
 function garajDoldur(v){[...$('surumler').children].forEach((b,i)=>b.classList.toggle('sec',i===v));const l=$('liste');l.textContent='';ARACLAR.forEach((a,no)=>{if(a.v!==v)return;const b=document.createElement('button');b.innerHTML=`${GOVDE[a.t][0]}<small>${Math.round(a.hiz*2.5)} km/s</small>`;b.onclick=()=>aracSec(no);l.append(b)})}
 garajDoldur(0);
+// ===== HIZ EFEKTLERİ =====
+const hizG=new T.BufferGeometry(),hizP=new Float32Array(120*6),hizN=[];for(let i=0;i<120;i++){const a=Math.random()*6.283,r=14+Math.random()*50;hizN.push([Math.cos(a)*r,Math.sin(a)*r,Math.random()*300])}
+hizG.setAttribute('position',new T.BufferAttribute(hizP,3));
+const hizM=new T.LineBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false}),cizgiler=new T.LineSegments(hizG,hizM);cizgiler.frustumCulled=false;S.add(cizgiler);
+const konM=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,side:T.DoubleSide,depthWrite:false}),sokKon=ag(new T.CylinderGeometry(2.5,8,6,32,1,true),konM);sokKon.geometry.rotateX(-Math.PI/2);
+const temelFov=()=>K.aspect<1?82:68;
+function efekt(dt){const u=oyun&&mod==='ucus'&&!jet.yolcu?kis((hiz-200)/1600,0,1):0;
+const fov=temelFov()+u*22;if(Math.abs(K.fov-fov)>.1){K.fov+=(fov-K.fov)*Math.min(1,dt*5);K.updateProjectionMatrix()}
+cizgiler.visible=u>0;sokKon.visible=oyun&&mod==='ucus'&&hiz>230&&hiz<520;
+if(sokKon.visible){sokKon.position.copy(jet.position).addScaledVector(ileri,-1);sokKon.quaternion.copy(jet.quaternion);konM.opacity=.45*(1-Math.abs(hiz-340)/180)}
+if(!u)return;hizM.opacity=.15+u*.6;cizgiler.position.copy(jet.position);cizgiler.quaternion.copy(jet.quaternion);
+for(let i=0;i<120;i++){const q=hizN[i];q[2]=(q[2]+hiz*dt)%300;const z=q[2]-220;hizP.set([q[0],q[1],z,q[0],q[1],z+4+u*40],i*6)}hizG.attributes.position.needsUpdate=true}
 // ===== DURUM =====
 let jet,secili='F-35',oyun=false,gorevli=false,mod='yuru',arac=null,ay=0,ahiz=0,adim=0,can=3,skor=0,sure=120,yaw=0,pitch=0,roll=0,hiz=0,sogu=0,dokunulmaz=0,hi=0,hedef=null,yol=0,
 gx=0,gy=0,turbo=false,atesli=false,fren=false,kalkis=0,kamMod=0,zamanMod=0,gece=0,zaman=0,sesli=true,ac=null,motor=null,motorG=null,best=0,fisek=0;
@@ -543,7 +578,9 @@ if(sy>.8&&irtifa>60&&!dur)pitch+=sy*donus*dt; // yukarı basılı tut: takla
 else{pitch=aci(pitch);if(Math.abs(pitch)>1.57)pitch+=Math.sign(pitch)*donus*dt;
 else pitch+=((sy?sy*(sy<0&&irtifa<50?.3:.55):(kalkis>0?.2:0))-pitch)*Math.min(1,dt*2.5)}
 if(taklaKalan>0)taklaKalan=Math.max(0,taklaKalan-dt*(jet.yolcu?4:7));
-hiz+=((dur?28:hizli?jet.tur:jet.hiz)-hiz)*Math.min(1,dt*(dur?1.8:1.2));p.addScaledVector(ileri,hiz*dt);
+const azami=jet.yolcu?jet.tur:1800; // 1800 birim = 9000 km/s
+if(dur)hiz+=(28-hiz)*Math.min(1,dt*2.5);else if(hizli)hiz=Math.min(azami,hiz+(jet.yolcu?80:hiz<250?220:520)*dt);else hiz+=(jet.hiz-hiz)*Math.min(1,dt*1.3);{const n=Math.max(1,Math.ceil(hiz*dt/10)),mm=jet.yaricap*.5;for(let i=0;i<n;i++){p.addScaledVector(ileri,hiz*dt/n);
+if(p.y<yukseklik(p.x,p.z)+jet.ayak||carpan(p.x,p.z,mm,b=>p.y-(jet.yolcu?4:2)<b.h))break}}
 if(p.y>900)p.y=900;
 if(Math.abs(p.x)>6500||Math.abs(p.z)>6500){const h=Math.atan2(p.x,p.z);yaw+=Math.atan2(Math.sin(h-yaw),Math.cos(h-yaw))*dt*1.5}
 const m=jet.yaricap*.5,alt=p.y-(jet.yolcu?4:2);
@@ -589,7 +626,7 @@ const p=arac.g.position,n=Math.ceil(Math.abs(ahiz)*dt/1.5)||1;
 for(let i=0;i<n;i++){const x=p.x-Math.sin(ay)*ahiz*dt/n,z=p.z-Math.cos(ay)*ahiz*dt/n;if(bos(x,z,arac.g.d.en/2+.3)&&yukseklik(x,z)-yukseklik(p.x,p.z)<Math.hypot(x-p.x,z-p.z)*1.3+.05){p.x=x;p.z=z}else{if(Math.abs(ahiz)>25){navigator.vibrate?.(80);bip(80,.2,'sawtooth',.1)}ahiz*=-.3;break}}
 p.y=zeminY(p.x,p.z)-.1;const egim=Math.atan((yukseklik(p.x-Math.sin(ay)*5,p.z-Math.cos(ay)*5)-yukseklik(p.x+Math.sin(ay)*5,p.z+Math.cos(ay)*5))/10);arac.g.rotation.set(egim,ay,0,'YXZ')}
 else uc(dt,sx,sy,hizli,dur);
-if((mod==='ucus')&&!jet.yolcu&&(atesli||tus.Space)&&sogu<=0){sogu=.12;const o=ag(mermiG,mermiM);o.position.copy(jet.position).addScaledVector(ileri,10);o.lookAt(o.position.clone().add(ileri));mermiler.push({o,v:ileri.clone().multiplyScalar(800),t:1.2});bip(240,.06,'square',.03)}
+if((mod==='ucus')&&!jet.yolcu&&(atesli||tus.Space)&&sogu<=0){sogu=.12;const o=ag(mermiG,mermiM);o.position.copy(jet.position).addScaledVector(ileri,10);o.lookAt(o.position.clone().add(ileri));mermiler.push({o,v:ileri.clone().multiplyScalar(800+hiz),t:1.2});bip(240,.06,'square',.03)}
 if(mod==='ucus'){if(jet.position.distanceTo(halka.position)<30){skor+=100;sure+=10;hi=(hi+1)%halkaYer.length;bip(880,.3,'sine',.15)}
 for(const d of dronlar)if(gorevli&&!jet.yolcu&&oyun&&jet.position.distanceTo(d.o.position)<jet.yaricap+4){patla(d.o.position);dronKoy(d);carp()}}
 if(oyun&&gorevli&&(mod==='ucus')){sure-=dt;if(sure<=0)menuye('Süre Bitti','Skorun: '+skor+'.')}
@@ -607,13 +644,13 @@ jet.rotation.set(pitch,yaw,0,'YXZ');
 jet.rotateZ(roll+(mod==='ucus'&&taklaKalan>0?Math.PI*2-taklaKalan:0));
 jet.takim.visible=!oyun||mod!=='ucus'&&jet.position.y<60||mod==='ucus'&&jet.position.y<35;
 const calisir=oyun&&mod!=='yuru'&&mod!=='surus';
-for(const f of jet.alevler){f.visible=calisir&&(!jet.yolcu);const s=f.userData.s;f.scale.set(s,s*(turbo?1.9:1)*(.85+Math.random()*.3),s);f.material.color.set(turbo?0x66aaff:0xffa040)}
+for(const f of jet.alevler){f.visible=calisir&&(!jet.yolcu);const s=f.userData.s;f.scale.set(s,s*(turbo?1.6+hiz/700:1)*(.85+Math.random()*.3),s);f.material.color.set(f.userData.ic?0xfff3d0:turbo?0x55a0ff:0xffa040)}
 halka.position.set(...halkaYer[hi]);halka.lookAt(jet.position.x,halkaYer[hi][1],jet.position.z);halka.visible=oyun;
 for(const d of dronlar){d.o.visible=gorevli&&!jet.yolcu;d.f+=dt;d.o.position.x+=Math.sin(d.f*.7)*14*dt;d.o.position.z+=Math.cos(d.f*.5)*14*dt;d.o.rotation.y+=dt}
 for(const m of mermiler){m.t-=dt;for(let i=0;i<3&&m.t>0;i++){m.o.position.addScaledVector(m.v,dt/3);for(const d of dusmanlar)if(m.t>0&&d.can>0&&m.o.position.distanceTo(d.o.position)<14){dusur(d,1);m.t=0;bip(120,.2,'sawtooth',.1)}
 for(const d of dronlar)if(gorevli&&!jet.yolcu&&m.o.position.distanceTo(d.o.position)<11){patla(d.o.position);dronKoy(d);skor+=50;m.t=0;bip(120,.3,'sawtooth',.1);break}}if(m.t<=0)S.remove(m.o)}
 mermiler=mermiler.filter(m=>m.t>0);
-savas(dt);su.uniforms.t.value=zaman;$('vuruldu').style.opacity=Math.max(0,$('vuruldu').style.opacity-dt*1.5);
+savas(dt);efekt(dt);su.uniforms.t.value=zaman;$('vuruldu').style.opacity=Math.max(0,$('vuruldu').style.opacity-dt*1.5);
 // gece stad üstünde havai fişek
 fisek-=dt;if(gece>.8&&fisek<=0){fisek=.8+Math.random();patla(V(Math.random()*200-100,150+Math.random()*80,Math.random()*240-120),36,[0xff4466,0xffd23d,0x45d6ff,0x7dff6b][Math.floor(Math.random()*4)],55)}
 for(const q of parcalar){q.t-=dt;q.o.position.addScaledVector(q.v,dt);q.o.rotation.x+=dt*8;q.o.scale.setScalar(Math.max(.1,q.t));if(q.t<=0)S.remove(q.o)}parcalar=parcalar.filter(q=>q.t>0);
