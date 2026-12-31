@@ -338,14 +338,21 @@ for(const z of[2696,2904]){const t=doku(1024,128,g=>{g.fillStyle='#10244a';g.fil
 const o=ag(new T.PlaneGeometry(150,19),new T.MeshBasicMaterial({map:t}),10,24,z);if(z<2800)o.rotation.y=Math.PI}
 // ===== UÇAKLAR =====
 const lastik=mat(0x15161a,{roughness:.9}),jant=mat(0xcfd4da,{metalness:.85,roughness:.25}),camK=mat(0x1b2a3a,{metalness:.9,roughness:.08});
-const alevG=new T.ConeGeometry(.6,4,48);
+// motor alevi: kökü lülede, uca doğru incelen yumuşak plazma
+const alevG=new T.CylinderGeometry(.1,.6,4,24,12,true);alevG.translate(0,2,0);
+const alevZ={value:0};
+function alev(p,x,y,z,s){const m=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,
+uniforms:{t:alevZ,g:{value:0},ic:{value:0},f:{value:s*7+x}},
+vertexShader:'uniform float t,f;varying vec2 u;varying float k;void main(){u=uv;vec3 p=position;p.xz*=1.+.12*sin(p.y*5.-t*38.+f)*uv.y+.25*sin(uv.y*3.14159)*(1.-uv.y);vec4 m=modelViewMatrix*vec4(p,1.);k=abs(dot(normalize(normalMatrix*vec3(normal.x,0.,normal.z)),normalize(-m.xyz)));gl_Position=projectionMatrix*m;}',
+fragmentShader:'uniform float t,g,ic,f;varying vec2 u;varying float k;void main(){float y=u.y,n=.82+.18*sin(u.x*44.+t*31.+f)*sin(y*23.-t*57.);vec3 sicak=mix(vec3(1.,.86,.55),vec3(1.,.36,.05),smoothstep(0.,.55,y));sicak=mix(sicak,vec3(.55,.12,.04),smoothstep(.55,1.,y));vec3 art=mix(vec3(.55,.75,1.),vec3(.22,.35,1.),smoothstep(0.,.35,y));art=mix(art,vec3(1.,.42,.12),smoothstep(.35,.85,y));vec3 c=mix(sicak,art,g);float d=pow(max(0.,sin(y*34.-1.2)),6.)*g*(1.-y);c=mix(c,vec3(1.,.93,.8),d);c=mix(c,vec3(.92,.96,1.),ic*(1.-y));float a=pow(k,1.6)*pow(1.-y,1.25)*n*(.75+.25*g)+d*k*.8;a=clamp(a*(1.+ic*.3),0.,1.);gl_FragColor=vec4(c*a*1.25,a*.7);}'});
+const a=ag(alevG,m,x,y,z-2*s,p);a.rotation.x=Math.PI/2;a.scale.setScalar(s);a.userData.s=s;a.renderOrder=2;
+const kor=ag(new T.CircleGeometry(.55,20),new T.MeshBasicMaterial({color:0xff7a20,side:T.DoubleSide}),x,y,z-2*s+.02,p);kor.scale.setScalar(s);a.userData.kor=kor;return a}
 function levha(n,k,m,p){const s=new T.Shape();s.moveTo(n[0],n[1]);for(let i=2;i<n.length;i+=2)s.lineTo(n[i],n[i+1]);
 const g=new T.ExtrudeGeometry(s,{depth:k,bevelEnabled:true,bevelSize:.1,bevelThickness:.1,bevelSegments:6});g.rotateX(-Math.PI/2);const o=ag(g,m,0,0,0,p);o.castShadow=true;return o}
 const ayna=n=>{const o=n.slice();for(let i=n.length-2;i>=0;i-=2)o.push(-n[i],n[i+1]);return o};
 function dikey(x,y,z,egim,n,m,p){const k=new T.Group();k.position.set(x,y,z);k.rotation.z=-egim;p.add(k);const s=new T.Shape();s.moveTo(n[0],n[1]);for(let i=2;i<n.length;i+=2)s.lineTo(n[i],n[i+1]);
 const g=new T.ExtrudeGeometry(s,{depth:.1,bevelEnabled:true,bevelSize:.05,bevelThickness:.06,bevelSegments:5});g.rotateY(Math.PI/2);ag(g,m,0,0,0,k).castShadow=true}
 function tekerlekler(p,liste,boy,r){const g=new T.Group();p.add(g);for(const[x,z]of liste){ag(sil(.15*r,.15*r,boy,24),jant,x,-boy/2,z,g);const w=ag(sil(.55*r,.55*r,.45*r,48),lastik,x,-boy,z,g);w.rotation.z=Math.PI/2}return g}
-function alev(p,x,y,z,s){const m=new T.MeshBasicMaterial({color:0xffa040,transparent:true,opacity:.85,blending:T.AdditiveBlending,depthWrite:false});const a=ag(alevG,m,x,y,z,p);a.rotation.x=Math.PI/2;a.scale.setScalar(s);a.userData.s=s;return a}
 // savaş uçağı tanımları: kanat/kuyruk/yatay (x = yana, y = ileri)
 const SAVAS={
 'F-35':{r:0x6d747d,g:1.15,w:[1.6,2.4,6.4,-1.6,6.4,-2.9,1.8,-3.4],h:[1,-4.2,3.8,-6.6,3.8,-7.6,1,-6.8],v:[[1.35,.45]],m:[0],hiz:90,tur:170},
@@ -585,14 +592,14 @@ for(const z of izler){if(!u){z.n.length=0;z.g.setDrawRange(0,0);continue}
 z.n.unshift({p:jet.localToWorld(V(z.s*yari,0,2.6)),g:guc});if(z.n.length>IZ)z.n.pop();
 for(let i=0;i<z.n.length;i++){const q=z.n[i],w=.28+i*.04,f=q.g*(1-i/IZ)*.85;z.P.set([q.p.x,q.p.y-w,q.p.z,q.p.x,q.p.y+w,q.p.z],i*6);z.C.set([1,1,1,f,1,1,1,f],i*8)}
 z.g.attributes.position.needsUpdate=z.g.attributes.color.needsUpdate=true;z.g.setDrawRange(0,Math.max(0,z.n.length-1)*6)}
-const sok=u&&(turbo||hiper||tus.ShiftLeft),xs=sok?jet.alevler.filter(a=>!a.userData.ic):[];let k=0;
+const sok=false,xs=sok?jet.alevler.filter(a=>!a.userData.ic):[];let k=0;
 for(const a of xs)for(let i=0;i<6&&k<elmaslar.length;i++,k++){const e=elmaslar[k],s=a.userData.s;e.visible=true;e.position.copy(jet.localToWorld(V(a.position.x,a.position.y,a.position.z+1.2+i*1.7*(1+hiz/1500))));e.quaternion.copy(jet.quaternion);const b=s*(.75-i*.08)*(.85+Math.random()*.3);e.scale.set(b,b,b*1.3)}
 for(;k<elmaslar.length;k++)elmaslar[k].visible=false}
 const temelFov=()=>K.aspect<1?82:68;
 function efekt(dt){const u=oyun&&mod==='ucus'&&!jet.yolcu?kis((hiz-200)/1600,0,1):0;
 const fov=temelFov()+u*22;if(Math.abs(K.fov-fov)>.1){K.fov+=(fov-K.fov)*Math.min(1,dt*5);K.updateProjectionMatrix()}
-cizgiler.visible=u>0;sokKon.visible=oyun&&mod==='ucus'&&hiz>145&&hiz<460;
-if(sokKon.visible){sokKon.position.copy(jet.position).addScaledVector(ileri,-1);sokKon.quaternion.copy(jet.quaternion);konM.uniforms.o.value=.95*kis(Math.min((hiz-145)/25,(460-hiz)/160),0,1);konM.uniforms.t.value=zaman}
+cizgiler.visible=u>0;sokKon.visible=oyun&&mod==='ucus'&&hiz>210&&hiz<320;
+if(sokKon.visible){sokKon.position.copy(jet.position).addScaledVector(ileri,-1);sokKon.quaternion.copy(jet.quaternion);konM.uniforms.o.value=.6*kis(Math.min((hiz-210)/30,(320-hiz)/50),0,1);konM.uniforms.t.value=zaman}
 if(!u)return;hizM.opacity=.15+u*.6;cizgiler.position.copy(jet.position);cizgiler.quaternion.copy(jet.quaternion);
 for(let i=0;i<120;i++){const q=hizN[i];q[2]=(q[2]+hiz*dt)%300;const z=q[2]-220;hizP.set([q[0],q[1],z,q[0],q[1],z+4+u*40],i*6)}hizG.attributes.position.needsUpdate=true}
 // ===== DURUM =====
@@ -679,7 +686,7 @@ else{pitch=aci(pitch);if(Math.abs(pitch)>1.57)pitch+=Math.sign(pitch)*donus*dt;
 else pitch+=((sy?sy*(sy<0&&irtifa<50?.3:.55):(kalkis>0?.2:0))-pitch)*Math.min(1,dt*2.5)}
 if(taklaKalan>0)taklaKalan=Math.max(0,taklaKalan-dt*(jet.yolcu?4:7));
 const hp=!jet.yolcu&&(hiper||tus.KeyV); // 1800 birim = 9000 km/s
-if(dur)hiz+=(28-hiz)*Math.min(1,dt*2.5);else if(hp)hiz=Math.min(1800,hiz+(hiz<250?300:650)*dt);else hiz+=((hizli?jet.tur:jet.hiz)-hiz)*Math.min(1,dt*(hiz>jet.tur?2.2:1.3));{const n=Math.max(1,Math.ceil(hiz*dt/10)),mm=jet.yaricap*.5;for(let i=0;i<n;i++){p.addScaledVector(ileri,hiz*dt/n);
+if(dur)hiz+=(28-hiz)*Math.min(1,dt*2.5);else if(hp)hiz=Math.min(1800,hiz+(hiz<250?300:650)*dt);else{const tk=jet.tur*(gorevli?1.35:2.2),ck=jet.hiz*(gorevli?1.25:1.8);hiz+=((hizli?tk:ck)-hiz)*Math.min(1,dt*(hiz>tk?2.2:1.3))}{const n=Math.max(1,Math.ceil(hiz*dt/10)),mm=jet.yaricap*.5;for(let i=0;i<n;i++){p.addScaledVector(ileri,hiz*dt/n);
 if(p.y<yukseklik(p.x,p.z)+jet.ayak||carpan(p.x,p.z,mm,b=>p.y-(jet.yolcu?4:2)<b.h))break}}
 if(p.y>900)p.y=900;
 const m=jet.yaricap*.5,alt=p.y-(jet.yolcu?4:2);
@@ -749,7 +756,8 @@ jet.rotation.set(pitch,yaw,0,'YXZ');
 jet.rotateZ(roll+(mod==='ucus'&&taklaKalan>0?Math.PI*2-taklaKalan:0));
 jet.takim.visible=!oyun||mod!=='ucus'&&jet.position.y<60||mod==='ucus'&&jet.position.y<35;
 const calisir=oyun&&mod!=='yuru'&&mod!=='surus';
-for(const f of jet.alevler){f.visible=calisir&&(!jet.yolcu);const s=f.userData.s;f.scale.set(turbo||hiper?s*.55:s,s*(turbo||hiper?1.6+hiz/700:1)*(.85+Math.random()*.3),s);f.material.color.set(f.userData.ic?0xfff3d0:turbo||hiper?0x55a0ff:0xffa040)}
+alevZ.value=zaman;for(const f of jet.alevler){f.visible=calisir&&(!jet.yolcu);const u=f.userData,sk=u.s,art=turbo||hiper||tus.ShiftLeft,g=f.material.uniforms.g;g.value+=((art?1:0)-g.value)*Math.min(1,dt*6);f.material.uniforms.ic.value=u.ic?1:0;
+const boy=(u.ic?.6:1)*(.55+g.value*(1.25+hiz/900))*(.93+Math.random()*.14),en=u.ic?sk*.9:sk;f.scale.set(en,sk*boy,en);if(u.kor){u.kor.visible=!jet.yolcu;u.kor.material.color.set(!calisir?0x221a16:g.value>.5?0x8fc4ff:0xff7a20)}}
 halka.position.set(...halkaYer[hi]);halka.lookAt(jet.position.x,halkaYer[hi][1],jet.position.z);halka.visible=oyun;
 for(const d of dronlar){d.o.visible=gorevli&&!jet.yolcu;d.f+=dt;d.o.position.x+=Math.sin(d.f*.7)*14*dt;d.o.position.z+=Math.cos(d.f*.5)*14*dt;d.o.rotation.y+=dt}
 for(const m of mermiler){m.t-=dt;for(let i=0;i<3&&m.t>0;i++){m.o.position.addScaledVector(m.v,dt/3);for(const d of dusmanlar)if(m.t>0&&d.can>0&&m.o.position.distanceTo(d.o.position)<14){dusur(d,1);m.t=0;bip(120,.2,'sawtooth',.1)}
