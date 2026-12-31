@@ -142,12 +142,15 @@ for(const p of grup.values()){const g=geo.clone(),o=new T.InstancedMesh(g,m,p.le
 p.forEach((l,i)=>{d.position.set(l[0],l[1],l[2]);d.scale.set(l[3]||1,l[4]||1,l[5]||1);d.updateMatrix();o.setMatrixAt(i,d.matrix);kutu.expandByPoint(d.position)});
 const s=new T.Sphere();kutu.getBoundingSphere(s);s.radius+=260;g.boundingSphere=s;S.add(o);son.push(o)}return son}
 // ===== ARAZİ: dağlar, vadiler =====
-const KOY=[[-4200,-2400],[3900,-3300],[4400,2400],[-4300,2900]];
-const OTOYOL=[[-1600,-800,-4200,-2400],[1600,-800,3900,-3300],[1600,800,4400,2400],[-1600,800,-4300,2900],[0,-1600,0,-5200]];
+const KOY=[[-4800,-3200],[4800,-3200],[4800,3200],[-4800,3200]];
+const OTOYOL=[];
 const DUZ=[[-1650,1650,-1650,1650],[-900,900,1550,4500],...KOY.map(([x,z])=>[x-330,x+330,z-330,z+330])];
 const karma=(x,z)=>{const n=Math.sin(x*127.1+z*311.7)*43758.5453;return n-Math.floor(n)};
 function gurultu(x,z){const i=Math.floor(x),j=Math.floor(z),f=x-i,g=z-j,u=f*f*(3-2*f),v=g*g*(3-2*g),a=karma(i,j),b=karma(i+1,j),c=karma(i,j+1),d=karma(i+1,j+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}
 const PB=1600; // parça boyu
+// yol ağı: her şehir merkezinden geçen ızgara (eski merkez şehir ve havalimanı hariç)
+const YOLEN=17.5,yolYok=(x,z)=>(Math.abs(x)<1599&&Math.abs(z)<1599)||(Math.abs(x)<900&&z>1550&&z<4500),
+yolUzak=v=>Math.abs(v-Math.round(v/PB)*PB),yolda=(x,z,pay=0)=>Math.min(yolUzak(x),yolUzak(z))<YOLEN/2+pay&&!yolYok(x,z);
 let kareS=0,kareT=0,kalite=2;
 const sehirOnbellek=new Map();
 function sehirMi(i,j){const k=i+','+j;let v=sehirOnbellek.get(k);if(v===undefined){const x=i*PB,z=j*PB;
@@ -155,12 +158,19 @@ v=Math.max(Math.abs(i),Math.abs(j))>=3&&karma(i*7.13+1,j*3.71+2)<.36&&!KOY.some(
 function yukseklik(x,z){let m=1e9;const si=Math.round(x/PB),sj=Math.round(z/PB);
 for(let i=si-1;i<=si+1;i++)for(let j=sj-1;j<=sj+1;j++)if(sehirMi(i,j))m=Math.min(m,Math.hypot(Math.max(Math.abs(x-i*PB)-600,0),Math.max(Math.abs(z-j*PB)-600,0)));for(const[a,b,c,d]of DUZ)m=Math.min(m,Math.hypot(Math.max(a-x,0,x-b),Math.max(c-z,0,z-d)));
 for(const[ax,az,bx,bz]of OTOYOL){const dx=bx-ax,dz=bz-az,t=kis(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz),0,1);m=Math.min(m,Math.hypot(x-ax-dx*t,z-az-dz*t)-20)}
-if(m<=75)return 0;const k=Math.min(1,(m-75)/900),n=gurultu(x/1100,z/1100)*.65+gurultu(x/420+9,z/420)*.25+gurultu(x/150,z/150+5)*.1;
+m=Math.min(m,yolUzak(x)-20,yolUzak(z)-20);if(m<=75)return 0;const k=Math.min(1,(m-75)/900),n=gurultu(x/1100,z/1100)*.65+gurultu(x/420+9,z/420)*.25+gurultu(x/150,z/150+5)*.1;
 return k*k*(3-2*k)*Math.pow(Math.max(0,n-.22),1.6)*1000}
 const asfaltD=doku(128,128,g=>{g.fillStyle='#3a3d42';g.fillRect(0,0,128,128);for(let i=0;i<900;i++){g.fillStyle=Math.random()<.5?'#44474d':'#32353a';g.fillRect(Math.random()*128,Math.random()*128,2,2)}g.fillStyle='#fff';g.fillRect(6,0,3,128);g.fillRect(119,0,3,128);g.fillStyle='#f4d35e';g.fillRect(62,0,4,64)});
 asfaltD.wrapS=asfaltD.wrapT=T.RepeatWrapping;
 function yolCiz(ax,az,bx,bz,en,y=.25){const L=Math.hypot(bx-ax,bz-az),t=asfaltD.clone();t.needsUpdate=true;t.repeat.set(1,L/en);const o=duz(en,L,mat(0xffffff,{map:t}),(ax+bx)/2,y,(az+bz)/2);o.rotation.z=Math.atan2(bx-ax,bz-az);return o}
-for(const q of OTOYOL)yolCiz(...q,34);
+// şehir sokağıyla aynı genişlik, renk ve çizgi: kavşaklar birebir oturur
+const sokakD=doku(64,256,g=>{g.fillStyle='#3d4147';g.fillRect(0,0,64,256);g.fillStyle='#f4d35e';for(let i=0;i<256;i+=40)g.fillRect(28.5,i,7,20)});
+sokakD.wrapS=sokakD.wrapT=T.RepeatWrapping;
+const sokakM=mat(0xffffff,{map:sokakD,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+function yolParca(x0,z0,yatay,a,b){const L=b-a,g=new T.PlaneGeometry(YOLEN,L),uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setY(i,uv.getY(i)*L/80);
+g.rotateX(-Math.PI/2);if(yatay)g.rotateY(Math.PI/2);const o=ag(g,sokakM,yatay?x0+(a+b)/2:x0,yatay?.32:.3,yatay?z0:z0+(a+b)/2);o.receiveShadow=true;return o}
+function yolKur(x0,z0,sehir){const son=[];for(const yatay of[1,0]){let bas=null;for(let t=-800;t<=800;t+=80){const o=t+40,x=yatay?x0+o:x0,z=yatay?z0:z0+o,var_=t<800&&!yolYok(x,z)&&!(sehir&&Math.abs(o)<560);
+if(var_&&bas===null)bas=t;if(!var_&&bas!==null){son.push(yolParca(x0,z0,yatay,bas,t));bas=null}}}return son}
 // şehir zemini
 const ada=doku(256,256,g=>{g.fillStyle='#3d4147';g.fillRect(0,0,256,256);g.fillStyle='#9a9a94';g.fillRect(28,28,200,200);g.fillStyle='#878782';for(let x=36;x<220;x+=23)for(let y=36;y<220;y+=23)g.fillRect(x,y,21,21);
 g.fillStyle='#f4d35e';for(let i=0;i<256;i+=40){g.fillRect(i,0,20,3);g.fillRect(0,i,3,20);g.fillRect(i,253,20,3);g.fillRect(253,i,3,20)}
@@ -183,7 +193,7 @@ for(const x of[745,855]){for(const s of[-17,17])ag(kutuG(5,70,5),kirmizi,x,35,z+
 for(const s of[-17,17]){for(const[a,b,c,d]of[[700,2,745,70],[745,70,800,14],[800,14,855,70],[855,70,900,2]]){const L=Math.hypot(c-a,d-b),o=ag(kutuG(L,.7,.7),halat,(a+c)/2,(b+d)/2,z+s);o.rotation.z=Math.atan2(d-b,c-a)}
 for(let x=755;x<850;x+=10){const h=14+56*Math.pow((x-800)/55,2);ag(kutuG(.3,h,.3),halat,x,h/2,z+s)}}}}
 // bulvarlar ve meydan
-for(const x of[-400,-1200])yolCiz(x,-1600,x,1600,26,.3);yolCiz(-1600,-400,700,-400,26,.32);
+// bulvarlar artık şehir ızgarasının kendi sokakları
 {duz(64,64,mat(0xd8cfc0),-440,.45,440);ag(sil(17,18,2,32),mat(0xbfb8aa),-440,1.4,440);ag(sil(15,15,.4,32),su,-440,2.6,440);ag(sil(1.5,3,16,12),mat(0xe8e2d4),-440,9,440);ag(top3(3),isikli(0x9fe8ff,.8),-440,18,440)}
 // camlı binalar: camın arkasında gerçek derinlikli odalar (iç mekân eşleme)
 const camBina=new T.ShaderMaterial({uniforms:uni,vertexShader:`varying vec3 wp,wn,tn;void main(){mat4 m=modelMatrix*instanceMatrix;vec4 w=m*vec4(position,1.);wp=w.xyz;wn=normalize(mat3(m)*normal);tn=instanceMatrix[3].xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
@@ -240,10 +250,10 @@ govdeler.push([cx,0,cz,w,h,d]);catilar.push([cx,h+2,cz,w*.35,4,d*.35]);engel(cx,
 if(h>130){govdeler.push([cx,h,cz,w*.6,22,d*.6]);catilar.push([cx,h+34,cz,1.5,24,1.5])}}
 // uzak kasabalar
 for(const[kx,kz]of KOY){for(let x=-260;x<=260;x+=52)for(let z=-260;z<=260;z+=52){if(Math.abs(x)<30||Math.abs(z)<30)continue;if(rnd()<.7)ev(kx+x,kz+z);else agacDik(kx+x,kz+z)}
-yolCiz(kx-300,kz,kx+300,kz,24,.3);yolCiz(kx,kz-300,kx,kz+300,24,.34);const kh=30+rnd()*20;govdeler.push([kx+45,0,kz+45,26,kh,26]);engel(kx+45,kz+45,13,13,kh)}
+const kh=30+rnd()*20;govdeler.push([kx+45,0,kz+45,26,kh,26]);engel(kx+45,kz+45,13,13,kh)}
 // ormanlar
 for(let i=0;i<26000&&agaclar.length<8000;i++){const x=rnd()*13000-6500,z=rnd()*13000-6500;if(gurultu(x/650+20,z/650)<.5)continue;const h=yukseklik(x,z);if(h<3||h>230)continue;
-for(let k=0;k<3;k++){const a=x+rnd()*40-20,b=z+rnd()*40-20;agacDik(a,b,.8+rnd()*1.1,yukseklik(a,b)-1)}}
+for(let k=0;k<3;k++){const a=x+rnd()*40-20,b=z+rnd()*40-20;{const o=.8+rnd()*1.1;if(!yolda(a,b,5*o))agacDik(a,b,o,yukseklik(a,b)-1)}}}
 const birim=kutuG(1,1,1);birim.translate(0,.5,0);
 cokla(birim,camBina,govdeler);kuleKur(merkezL,birim);
 cokla(kutuG(1,1,1),mat(0x565b63),catilar);
@@ -268,7 +278,7 @@ for(let k=0;k<p.count;k++){const x=p.getX(k)+x0,z=p.getZ(k)+z0,h=yukseklik(x,z);
 n.set(yukseklik(x-20,z)-yukseklik(x+20,z),40,yukseklik(x,z-20)-yukseklik(x,z+20)).normalize();nr.setXYZ(k,n.x,n.y,n.z);
 c.setHSL(.26+gurultu(x/300,z/300)*.07-.035,.4,.34+gurultu(x/90,z/90)*.1);if(h>130)c.lerp(kayaR,Math.min(1,(h-130)/90));if(h>300)c.lerp(karR,Math.min(1,(h-300)/50));c.convertSRGBToLinear();r.push(c.r,c.g,c.b)}
 g.setAttribute('color',new T.Float32BufferAttribute(r,3));g.computeBoundingSphere();
-const P={m:[],e:[]},arazi=ag(g,araziM);arazi.receiveShadow=true;P.m.push(arazi);
+const P={m:[],e:[]},arazi=ag(g,araziM);arazi.receiveShadow=true;P.m.push(arazi,...yolKur(x0,z0,sehirMi(i,j)));
 let t=(Math.abs(i*73856093^j*19349663)%2147483646)+1;const rr=()=>(t=(t*16807)%2147483647)/2147483647;for(let k=0;k<4;k++)rr();
 const ek=(x,z,w,d,h)=>P.e.push(engel(x,z,w,d,h));
 if(sehirMi(i,j)){const zem=ag(new T.PlaneGeometry(1120,1120),sehirZ,x0,.1,z0);zem.rotation.x=-Math.PI/2;zem.receiveShadow=true;P.m.push(zem);
@@ -278,7 +288,7 @@ if(q<.08){for(let k=0;k<6;k++){const X=cx-22+rr()*44,Z=cz-22+rr()*44;agac.push([
 const h=18+rr()*40+m*m*230*rr();if(h>80&&rr()<.75)kule(L,cx,cz,h,rr);else{const w=26+rr()*22,d=26+rr()*22;L.cam.push([cx,0,cz,w,h,d]);L.cati.push([cx,h+2,cz,w*.35,4,d*.35]);engel(cx,cz,w/2,d/2,h)}}
 engel=eskiEngel;P.m.push(...kuleKur(L,birim));if(agac.length)P.m.push(...cokla(agacG,agacM,agac,1e7))}
 else if(Math.max(Math.abs(x0),Math.abs(z0))>6500){const agac=[];for(let k=0;k<90;k++){const x=x0+rr()*PB-800,z=z0+rr()*PB-800;if(gurultu(x/650+20,z/650)<.5)continue;
-for(let q=0;q<3;q++){const a=x+rr()*40-20,b=z+rr()*40-20,h=yukseklik(a,b);if(h<3||h>230)continue;const o=.8+rr()*1.1;agac.push([a,h-1,b,o,o,o]);ek(a,b,1,1,h+13*o)}}
+for(let q=0;q<3;q++){const a=x+rr()*40-20,b=z+rr()*40-20,h=yukseklik(a,b);if(h<3||h>230)continue;const o=.8+rr()*1.1;if(yolda(a,b,5*o))continue;agac.push([a,h-1,b,o,o,o]);ek(a,b,1,1,h+13*o)}}
 if(agac.length)P.m.push(...cokla(agacG,agacM,agac,1e7))}
 return P}
 function parcaSil(P){for(const m of P.m){S.remove(m);if(m.geometry)m.geometry.dispose();if(m.isInstancedMesh)m.dispose()}P.e.forEach(engelSil)}
@@ -437,7 +447,7 @@ g.takim=tekerlekler(g,[[0,-4.5],[-3.4,.6],[3.4,.6]],2.2,1);
 return Object.assign(g,{ayak:2.75,kam:40,yaricap:11,yolcu:false,hiz:90,tur:165,ad:'B-2 Spirit'})}
 const ucakYap=a=>a==='B-2 Spirit'?b2Yap():SAVAS[a]?savasYap(a):yolcuYap(a);
 // kapılarda bekleyen yolcu uçakları
-[['Boeing 787',210,2660,0],['Airbus A350',-190,2660,0],['Boeing 747',215,2930,Math.PI],['Airbus A380',-190,2930,Math.PI],['Boeing 787',80,2430,-Math.PI/2],['Airbus A350',-60,3160,Math.PI/2]].forEach(([a,x,z,r])=>{const u=yolcuYap(a);u.position.set(x,u.ayak,z);u.rotation.y=r;u.alevler.forEach(f=>f.visible=false);S.add(u);engel(x,z,4,u.yaricap*.7,u.ayak+6)});
+const parkliEk=[];[['Boeing 787',210,2660,0],['Airbus A350',-190,2660,0],['Boeing 747',215,2930,Math.PI],['Airbus A380',-190,2930,Math.PI],['Boeing 787',80,2430,-Math.PI/2],['Airbus A350',-60,3160,Math.PI/2]].forEach(([a,x,z,r])=>{const u=yolcuYap(a);u.position.set(x,u.ayak,z);u.rotation.y=r;u.alevler.forEach(f=>f.visible=false);S.add(u);parkliEk.push(u)});
 // ===== ARAÇLAR VE PİLOT =====
 const far=isikli(0xfff2c0,2),stop=isikli(0xff2222,1.5);
 function profil(n,en,bev){const sh=new T.Shape();sh.moveTo(n[0],n[1]);for(let i=2;i<n.length;i+=4)sh.quadraticCurveTo(n[i],n[i+1],n[i+2],n[i+3]);
@@ -494,7 +504,10 @@ const koy=(x,z,d,o={})=>{const g=araba(binekNo());g.position.set(x,.3,z);g.rotat
 for(let i=0;i<80;i++){const yatay=i%2,hat=80*(Math.floor(rnd()*33)-16);if(Math.abs(hat)<240||!yatay&&Math.abs(hat-800)<130)continue;const yon=i%4<2?1:-1,serit=hat+yon*7,[a,b]=yatay?(i%8<6?[-1580,690]:[910,1580]):[-1580,1580];
 const A=yatay?[a,serit]:[serit,a],B=yatay?[b,serit]:[serit,b];koy(0,0,0,{a:yon>0?A:B,b:yon>0?B:A,p:rnd(),v:22+rnd()*22})}
 // otoyol trafiği
-for(const[ax,az,bx,bz]of OTOYOL){const L=Math.hypot(bx-ax,bz-az),nx=-(bz-az)/L,nz=(bx-ax)/L;for(let i=0;i<10;i++){const s=i%2?8:-8,A=[ax+nx*s,az+nz*s],B=[bx+nx*s,bz+nz*s];koy(0,0,0,{a:i%2?A:B,b:i%2?B:A,p:i/10+rnd()*.05,v:45+rnd()*8})}}
+for(let i=0;i<36;i++)koy(0,0,0,{v:32+rnd()*16,ag:true});
+function agKonum(a){const y=a.ag;a.g.position.set(y.yatay?y.t:y.hat-y.yon*4.4,.3,y.yatay?y.hat+y.yon*4.4:y.t);a.g.rotation.y=y.yatay?-y.yon*Math.PI/2:(y.yon>0?Math.PI:0)}
+function agYerlestir(a,cx,cz,en){for(let k=0;k<12;k++){const yatay=rnd()<.5,hat=(Math.round((yatay?cz:cx)/PB)+Math.floor(rnd()*3)-1)*PB,t=(yatay?cx:cz)+rnd()*2600-1300,x=yatay?t:hat,z=yatay?hat:t;
+if(yolYok(x,z)||Math.hypot(x-cx,z-cz)<en||Math.hypot(x-cx,z-cz)>1900)continue;a.ag={yatay,hat,t,yon:rnd()<.5?1:-1};agKonum(a);return}}
 // sıkışık trafik: köprü ve bulvarlar
 function kuyruk(ax,az,bx,bz,n,faz){for(let i=0;i<n;i++)koy(0,0,0,{a:[ax,az],b:[bx,bz],p:i/n,v:9,dur:faz})}
 kuyruk(520,7,1080,7,32,0);kuyruk(1080,-7,520,-7,32,2);kuyruk(-393,-700,-393,120,42,1);kuyruk(-407,120,-407,-700,42,3);kuyruk(-900,-393,-150,-393,36,4);
@@ -649,11 +662,19 @@ addEventListener('keydown',e=>{tus[e.code]=1;if(e.code==='Space'||e.code.startsW
 addEventListener('keyup',e=>tus[e.code]=0);
 // çarpışma
 function stadDuvar(x,z,r){const q=Math.hypot(x,z/1.32);if(q<78-r||q>122+r)return false;return!(Math.abs(x)<12-r*.7&&Math.abs(z)>90)}
+const parkli=parkliEk;
+function kutuda(o,x,z,r,w,d){const a=o.rotation.y,dx=x-o.position.x,dz=z-o.position.z,c=Math.cos(a),s=Math.sin(a);return Math.abs(dx*c-dz*s)<w+r&&Math.abs(dx*s+dz*c)<d+r}
+// (ox,oz) verilirse: zaten iç içeyken uzaklaşmaya izin verir
+function cisim(x,z,r,ox,oz,haric,jetDahil=true){const dene=(o,w,d)=>o!==haric&&kutuda(o,x,z,r,w,d)&&(ox===undefined||!kutuda(o,ox,oz,r,w,d)||Math.hypot(x-o.position.x,z-o.position.z)<Math.hypot(ox-o.position.x,oz-o.position.z));
+const ucakMi=u=>Math.abs(u.position.x-x)<60&&Math.abs(u.position.z-z)<60&&(dene(u,u.yolcu?3.4:2,u.yaricap*.85)||dene(u,u.yaricap*.75,3));
+for(const a of arabalar){const p=a.g.position;if(Math.abs(p.x-x)<20&&Math.abs(p.z-z)<20&&Math.abs(p.y-yukseklik(x,z))<6&&dene(a.g,a.g.d.en/2,a.g.d.boy/2))return a}
+for(const u of parkli)if(ucakMi(u))return u;
+if(jetDahil&&jet&&jet.position.y-jet.ayak-yukseklik(jet.position.x,jet.position.z)<8&&ucakMi(jet))return jet;return null}
 const bos=(x,z,r)=>!stadDuvar(x,z,r)&&!suda(x,z,r)&&!carpan(x,z,r);
 const zeminY=(x,z)=>.3+yukseklik(x,z)+(Math.abs(x)<52&&Math.abs(z)<80?.2:0);
 const uzak=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-function yakin(){const p=adam.position;if(uzak(p,jet.position)<jet.yaricap+7)return'jet';let en=null,m=9;for(const a of arabalar){const d=uzak(p,a.g.position);if(d<m){m=d;en=a}}return en}
-function yurut(p,x,z,r){let ok=true;if(bos(x,p.z,r))p.x=x;else ok=false;if(bos(p.x,z,r))p.z=z;else ok=false;return ok}
+function yakin(){const p=adam.position;if(uzak(p,jet.position)<jet.yaricap+7)return'jet';let en=null,m=4.5;for(const a of arabalar){const d=uzak(p,a.g.position)-a.g.d.boy/2;if(d<m){m=d;en=a}}return en}
+function yurut(p,x,z,r){let ok=true;if(bos(x,p.z,r)&&!cisim(x,p.z,r,p.x,p.z))p.x=x;else ok=false;if(bos(p.x,z,r)&&!cisim(p.x,z,r,p.x,p.z))p.z=z;else ok=false;return ok}
 let taklaKalan=0,cubukAci=null,cubukTur=0;
 function taklaAt(){if(oyun&&mod==='ucus'&&taklaKalan<=0){taklaKalan=Math.PI*2;bip(420,.4,'sine',.08)}}
 // uçağın sığacağı en yakın düz ve boş yer
@@ -666,12 +687,14 @@ if(mod==='ucus'){const y=inisYeri();hedef=V(y.x,zeminY(y.x,y.z)+jet.ayak,y.z);mo
 else if(mod==='yuru'){const h=yakin();if(h==='jet'){adam.visible=false;const p=jet.position;
 hiz=0;if(Math.abs(p.x-PX)<30&&p.z>3100&&Math.abs(aci(yaw))<.3){mod='pist'}else mod='dikey'}
 else if(h){cokPoli=true;const d=aracGeo(h.g.no);cokPoli=false;h.g.d=d;h.g.children[0].geometry=d.g;if(d.l)h.g.children[1].geometry=d.l;arac=h;h.v=0;ay=h.g.rotation.y;ahiz=0;adam.visible=false;mod='surus'}}
-else if(mod==='surus'){const a=arac.g.position;let k=null;for(const s of[1,-1]){const k5=arac.g.d.en/2+2.5,x=a.x+Math.cos(ay)*k5*s,z=a.z-Math.sin(ay)*k5*s;if(bos(x,z,.8)){k={x,z};break}}
+else if(mod==='surus'){const a=arac.g.position;let k=null;for(const s of[1,-1]){const k5=arac.g.d.en/2+2.5,x=a.x+Math.cos(ay)*k5*s,z=a.z-Math.sin(ay)*k5*s;if(bos(x,z,.8)&&!cisim(x,z,.8,undefined,undefined,arac.g)){k={x,z};break}}
 if(!k)k=a;adam.position.set(k.x,zeminY(k.x,k.z),k.z);adam.visible=true;arac=null;mod='yuru'}}
 $('eylem').onclick=eylem;
-function inildi(){mod='yuru';ay=yaw;hiz=pitch=roll=0;const p=jet.position,u=jet.yaricap+4;let x,z;for(const a of[1.57,-1.57,3.14,0]){x=p.x-Math.sin(yaw+a)*u;z=p.z-Math.cos(yaw+a)*u;if(bos(x,z,1))break}
+function inildi(){mod='yuru';ay=yaw;hiz=pitch=roll=0;const p=jet.position,u=jet.yaricap+4;let x,z;for(const a of[1.57,-1.57,3.14,0]){x=p.x-Math.sin(yaw+a)*u;z=p.z-Math.cos(yaw+a)*u;if(bos(x,z,1)&&!cisim(x,z,1))break}
 adam.position.set(x,zeminY(x,z),z);adam.visible=true}
 const ileri=V(0,0,-1);
+function surusCarp(x,z,p){const w=arac.g.d.en/2,h=Math.max(0,arac.g.d.boy/2-w),fx=-Math.sin(ay),fz=-Math.cos(ay);return[h,0,-h].some(k=>cisim(x+fx*k,z+fz*k,w,p.x+fx*k,p.z+fz*k,arac.g))}
+function rulaCarp(x,z,p){const R_=jet.yaricap,fx=-Math.sin(yaw),fz=-Math.cos(yaw);return[[R_*.75,0,1.8],[0,0,2.5],[0,R_*.7,1],[0,-R_*.7,1]].some(([f,y,rr])=>{const dx=fx*f-fz*y,dz=fz*f+fx*y;return cisim(x+dx,z+dz,rr,p.x+dx,p.z+dz,null,false)})}
 function uc(dt,sx,sy,hizli,dur){
 const p=jet.position;ileri.set(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
 if(mod==='pist'){const hz=jet.hiz+20;hiz=Math.min(hz,hiz+(hizli?60:34)*dt);p.z-=hiz*dt;p.x+=(PX-p.x)*dt;p.y=jet.ayak;yaw=roll=0;
@@ -690,7 +713,7 @@ if(dur)hiz+=(28-hiz)*Math.min(1,dt*2.5);else if(hp)hiz=Math.min(1800,hiz+(hiz<25
 if(p.y<yukseklik(p.x,p.z)+jet.ayak||carpan(p.x,p.z,mm,b=>p.y-(jet.yolcu?4:2)<b.h))break}}
 if(p.y>900)p.y=900;
 const m=jet.yaricap*.5,alt=p.y-(jet.yolcu?4:2);
-const zem=yukseklik(p.x,p.z),duvar=(stadDuvar(p.x,p.z,m)&&alt<44)||carpan(p.x,p.z,m,b=>alt<b.h);
+const zem=yukseklik(p.x,p.z),duvar=(stadDuvar(p.x,p.z,m)&&alt<44)||carpan(p.x,p.z,m,b=>alt<b.h)||(p.y-jet.ayak-zem<6&&!!cisim(p.x,p.z,m*.5,undefined,undefined,null,false));
 if(kalkis<=0&&!duvar&&p.y<zem+jet.ayak+1&&hiz<75&&Math.cos(pitch)>.7&&!suda(p.x,p.z)){mod='rulo';pitch=roll=0;taklaKalan=0;p.y=zem+jet.ayak}
 else if(p.y<zem+jet.ayak+.5||duvar){carp();if(oyun)p.y=Math.max(p.y,zem+120)}}
 else if(mod==='oto'){ // otomatik piste iniş
@@ -699,7 +722,7 @@ if(u<v*dt+2&&(yol||nk.y<300)){p.copy(nk);if(yol++){mod='rulo';hiz=100;yaw=0}}els
 else if(mod==='rulo'){ // yerde yuvarlanma: FREN ile dur, TURBO ile yeniden kalk
 pitch*=.8;roll=0;yaw-=sx*.8*dt*Math.min(1,hiz/20);hiz=hizli?hiz+45*dt:Math.max(0,hiz-(dur?55:14)*dt);
 const x=p.x-Math.sin(yaw)*hiz*dt,z=p.z-Math.cos(yaw)*hiz*dt;
-if(suda(x,z)||stadDuvar(x,z,3)||carpan(x,z,3)||yukseklik(x,z)-yukseklik(p.x,p.z)>hiz*dt*.8+.05)hiz=0;else{p.x=x;p.z=z}
+if(suda(x,z)||stadDuvar(x,z,3)||carpan(x,z,3)||rulaCarp(x,z,p)||yukseklik(x,z)-yukseklik(p.x,p.z)>hiz*dt*.8+.05)hiz=0;else{p.x=x;p.z=z}
 p.y=yukseklik(p.x,p.z)+jet.ayak;
 if(hizli&&hiz>75){mod='ucus';pitch=.25;p.y+=2;kalkis=3}else if(hiz<=0&&!hizli)inildi()}
 else if(mod==='inis'){const k=1-Math.pow(.15,dt);p.x+=(hedef.x-p.x)*k;p.z+=(hedef.z-p.z)*k;p.y+=((uzak(p,hedef)>4?Math.max(p.y,hedef.y+90):hedef.y)-p.y)*k;pitch*=.9;roll*=.9;hiz=0;
@@ -735,7 +758,7 @@ if(mod==='yuru'){ay-=sx*2.6*dt;const v=sy*(hizli?40:16),p=adam.position;yurut(p,
 adim+=Math.abs(v)*dt*.6;const sal=Math.abs(sy)>.1?Math.sin(adim)*.8:0;bacak[0].rotation.x=sal;bacak[1].rotation.x=-sal;kol[0].rotation.x=-sal;kol[1].rotation.x=sal;adam.rotation.y=ay}
 else if(mod==='surus'){const vm=arac.g.d.hiz,hh=sy*(sy<0?25:hizli?vm*1.4:vm);ahiz+=((dur?0:hh)-ahiz)*Math.min(1,dt*(dur?5:1.6));ay-=sx*1.9*dt*kis(ahiz/18,-1,1);
 const p=arac.g.position,n=Math.ceil(Math.abs(ahiz)*dt/1.5)||1;
-for(let i=0;i<n;i++){const x=p.x-Math.sin(ay)*ahiz*dt/n,z=p.z-Math.cos(ay)*ahiz*dt/n;if(bos(x,z,arac.g.d.en/2+.3)&&yukseklik(x,z)-yukseklik(p.x,p.z)<Math.hypot(x-p.x,z-p.z)*1.3+.05){p.x=x;p.z=z}else{if(Math.abs(ahiz)>25){navigator.vibrate?.(80);bip(80,.2,'sawtooth',.1)}ahiz*=-.3;break}}
+for(let i=0;i<n;i++){const x=p.x-Math.sin(ay)*ahiz*dt/n,z=p.z-Math.cos(ay)*ahiz*dt/n;if(bos(x,z,arac.g.d.en/2+.3)&&!surusCarp(x,z,p)&&yukseklik(x,z)-yukseklik(p.x,p.z)<Math.hypot(x-p.x,z-p.z)*1.3+.05){p.x=x;p.z=z}else{if(Math.abs(ahiz)>25){navigator.vibrate?.(80);bip(80,.2,'sawtooth',.1)}ahiz*=-.3;break}}
 p.y=zeminY(p.x,p.z)-.1;const egim=Math.atan((yukseklik(p.x-Math.sin(ay)*5,p.z-Math.cos(ay)*5)-yukseklik(p.x+Math.sin(ay)*5,p.z+Math.cos(ay)*5))/10);arac.g.rotation.set(egim,ay,0,'YXZ')}
 else uc(dt,sx,sy,hizli,dur);
 if((mod==='ucus')&&!jet.yolcu&&(atesli||tus.Space)&&sogu<=0){sogu=.12;const o=ag(mermiG,mermiM);o.position.copy(jet.position).addScaledVector(ileri,10);o.lookAt(o.position.clone().add(ileri));mermiler.push({o,v:ileri.clone().multiplyScalar(800+hiz),t:1.2});bip(240,.06,'square',.03)}
@@ -768,10 +791,14 @@ su.uniforms.t.value=zaman;$('vuruldu').style.opacity=Math.max(0,$('vuruldu').sty
 // gece stad üstünde havai fişek
 fisek-=dt;if(gece>.8&&fisek<=0){fisek=.8+Math.random();patla(V(Math.random()*200-100,150+Math.random()*80,Math.random()*240-120),36,[0xff4466,0xffd23d,0x45d6ff,0x7dff6b][Math.floor(Math.random()*4)],55)}
 for(const q of parcalar){q.t-=dt;q.o.position.addScaledVector(q.v,dt);q.o.rotation.x+=dt*8;q.o.scale.setScalar(Math.max(.1,q.t));if(q.t<=0)S.remove(q.o)}parcalar=parcalar.filter(q=>q.t>0);
-for(const a of arabalar){if(a===arac&&mod==='surus')continue;const p=a.g.position;
-if(a.v&&!(mod==='yuru'&&oyun&&uzak(p,adam.position)<12)){const[ax,az]=a.a,[bx,bz]=a.b,L=Math.hypot(bx-ax,bz-az),git=a.dur===undefined?1:Math.max(0,Math.sin(zaman*.7+a.dur));
-a.p=(a.p+a.v*git*dt/L)%1;p.set(ax+(bx-ax)*a.p,.3,az+(bz-az)*a.p);a.g.rotation.y=Math.atan2(ax-bx,az-bz)}
-a.g.visible=Math.hypot(p.x-K.position.x,p.z-K.position.z)<1100&&!(a===arac)}
+for(const a of arabalar){if(a===arac&&mod==='surus')continue;const p=a.g.position,uzk=Math.hypot(p.x-K.position.x,p.z-K.position.z);
+if(a.ag&&(a.ag===true||uzk>2100))agYerlestir(a,K.position.x,K.position.z,a.ag===true?0:700);
+if(a.v&&a.ag!==true){let dx,dz,L=1,git=1;if(a.ag){dx=a.ag.yatay?a.ag.yon:0;dz=a.ag.yatay?0:a.ag.yon}else{const[ax,az]=a.a,[bx,bz]=a.b;L=Math.hypot(bx-ax,bz-az);dx=(bx-ax)/L;dz=(bz-az)/L;if(a.dur!==undefined)git=Math.max(0,Math.sin(zaman*.7+a.dur))}
+if(uzk<900){const k=a.g.d.boy/2+4,x=p.x+dx*k,z=p.z+dz*k,c=cisim(x,z,a.g.d.en*.35,undefined,undefined,a.g);
+const oyuncu=c&&(c===jet||(arac&&c===arac)||parkli.includes(c))||(mod==='yuru'&&oyun&&Math.hypot(x-adam.position.x,z-adam.position.z)<7);
+if(oyuncu){git=0}else if(c){a.bek=(a.bek||0)+dt;if(a.bek<2.5)git=0;else if(a.bek>5)a.bek=0}else a.bek=0}
+if(a.ag){a.ag.t+=a.ag.yon*a.v*git*dt;agKonum(a);if(yolYok(p.x,p.z))a.ag=true}else{a.p=(a.p+a.v*git*dt/L)%1;const[ax,az]=a.a,[bx,bz]=a.b;p.set(ax+(bx-ax)*a.p,.3,az+(bz-az)*a.p);a.g.rotation.y=Math.atan2(ax-bx,az-bz)}}
+a.g.visible=a.ag!==true&&uzk<1100}
 // kamera
 let o;
 if(!oyun){K.up.set(0,1,0);o=jet.position;const a=zaman*.2+.8,u=jet.kam*1.1;K.position.set(o.x+Math.sin(a)*u,o.y+u*.3,o.z+Math.cos(a)*u);K.lookAt(o.x,o.y-u*.28,o.z)}
